@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Recommendations Hub - AI Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">AI Recommendations Hub</h1>
+        <p class="page-subtitle">Predictive analytics engine recommending next book categories for library readers.</p>
+    </div>
+</div>
+
+<!-- Search & Filter Recommendation Hub -->
+<div class="glass-panel py-3 mb-4">
+    <form action="{{ url_for('recommendations_hub') }}" method="GET" class="row g-3">
+        <div class="col-md-9">
+            <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" name="search" class="form-control form-control-glass" placeholder="Search member recommendations by name..." value="{{ search_query or '' }}">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-glass w-100">Search Queue</button>
+        </div>
+    </form>
+</div>
+
+<!-- Recommendation Cards Grid -->
+<div class="row">
+    {% if member_recs %}
+        {% for item in member_recs %}
+        {% set mem = item.member %}
+        {% set recs = item.recommendations %}
+        <div class="col-xl-6 mb-4">
+            <div class="glass-panel h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <!-- Member Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom border-secondary border-opacity-25">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="brand-icon" style="width: 42px; height: 42px; font-size: 1.1rem; background: linear-gradient(135deg, var(--primary), var(--secondary));">
+                                {{ mem.full_name[0] }}
+                            </div>
+                            <div>
+                                <h5 class="text-white m-0 font-heading">{{ mem.full_name }}</h5>
+                                <span class="text-muted small">{{ mem.membership_type }} | Joined: {{ mem.join_date }}</span>
+                            </div>
+                        </div>
+                        <div>
+                            {% if mem.status == 'Active' %}
+                                <span class="badge-glass bg-glass-active">Active</span>
+                            {% else %}
+                                <span class="badge-glass bg-glass-expired">{{ mem.status }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- AI Predictions list -->
+                    <h6 class="text-indigo mb-3"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Predicted Categories:</h6>
+                    <div class="recommendation-container mb-3">
+                        {% if recs %}
+                            {% for rec in recs %}
+                            <div class="recommendation-card py-2 px-3 mb-2">
+                                <div class="w-70">
+                                    <div class="text-white small font-weight-bold">{{ rec.category }}</div>
+                                    <div class="match-bar-container" style="width: 120px;">
+                                        {% if rec.score >= 75 %}
+                                            <div class="match-bar-fill fill-excellent" style="width: {{ rec.score }}%;"></div>
+                                        {% elif rec.score >= 50 %}
+                                            <div class="match-bar-fill fill-good" style="width: {{ rec.score }}%;"></div>
+                                        {% elif rec.score >= 25 %}
+                                            <div class="match-bar-fill fill-average" style="width: {{ rec.score }}%;"></div>
+                                        {% else %}
+                                            <div class="match-bar-fill fill-poor" style="width: {{ rec.score }}%;"></div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-white small font-weight-bold">{{ rec.score }}%</div>
+                                    <span class="text-muted" style="font-size: 0.7rem;">{{ rec.classification }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-muted small italic">Insufficient checkout history to form predictions.</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Pitch -->
+                {% if recs %}
+                <div class="pt-3 border-top border-secondary border-opacity-10 text-end">
+                    <button class="btn btn-sm btn-glass-secondary" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#viewProfileModal{{ mem.id }}">
+                        <i class="fa-solid fa-list-check me-1"></i> Match Catalog Books
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- View Profile Modal to display books from recommended categories -->
+        <div class="modal fade" id="viewProfileModal{{ mem.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content modal-glass-content">
+                    <div class="modal-header modal-header-glass">
+                        <h5 class="modal-title font-heading text-white">Recommended Books for {{ mem.full_name }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-muted small mb-4">The following books in our inventory belong to this member's top predicted categories:</p>
+                        
+                        <div class="table-glass-container">
+                            <table class="table table-glass">
+                                <thead>
+                                    <tr>
+                                        <th>Book Title</th>
+                                        <th>Author</th>
+                                        <th>Category</th>
+                                        <th>Shelf Location</th>
+                                        <th>Copies</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set matched_books = [] %}
+                                    {% for b in inventory_books %}
+                                        {% for rec in recs %}
+                                            {% if b.category_name == rec.category %}
+                                                {% set _ = matched_books.append(b) %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endfor %}
+                                    
+                                    {% if matched_books %}
+                                        {% for book in matched_books %}
+                                        <tr>
+                                            <td><strong>{{ book.title }}</strong></td>
+                                            <td class="text-muted">{{ book.author }}</td>
+                                            <td><span class="badge-glass bg-glass-info">{{ book.category_name }}</span></td>
+                                            <td>{{ book.shelf_location or 'N/A' }}</td>
+                                            <td>
+                                                {% if book.available_copies > 0 %}
+                                                    <span class="text-emerald">{{ book.available_copies }} Available</span>
+                                                {% else %}
+                                                    <span class="text-danger">Out of stock</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">No books currently in catalog for these categories.</td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer modal-footer-glass">
+                        <button type="button" class="btn btn-glass" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center py-5">
+            <p class="text-muted">No member records found to compute recommendations.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

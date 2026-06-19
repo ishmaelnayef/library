@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Library Management{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="app-sidebar">
+            <a href="{{ url_for('dashboard') }}" class="sidebar-brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <div class="brand-name">AI Library</div>
+            </a>
+            
+            <nav class="sidebar-nav">
+                <li>
+                    <a href="{{ url_for('dashboard') }}" class="sidebar-nav-link {% if request.path == '/' or request.path == '/dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('categories') }}" class="sidebar-nav-link {% if '/categories' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-tags"></i>
+                        <span>Categories</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('books') }}" class="sidebar-nav-link {% if '/books' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-book"></i>
+                        <span>Book Inventory</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('members') }}" class="sidebar-nav-link {% if '/members' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-users"></i>
+                        <span>Member Profiles</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('recommendations_hub') }}" class="sidebar-nav-link {% if '/recommendations' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>AI Recommendations</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('loans') }}" class="sidebar-nav-link {% if '/loans' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-right-left"></i>
+                        <span>Issues & Returns</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('reservations') }}" class="sidebar-nav-link {% if '/reservations' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-bookmark"></i>
+                        <span>Reservations</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('fines') }}" class="sidebar-nav-link {% if '/fines' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-dollar-sign"></i>
+                        <span>Fines Manager</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('reports') }}" class="sidebar-nav-link {% if '/reports' in request.path %}active{% endif %}">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <span>System Reports</span>
+                    </a>
+                </li>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="sidebar-nav-link text-danger">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrap -->
+        <main class="app-content">
+            <!-- Mobile Toggle Bar -->
+            <div class="d-flex d-lg-none justify-content-between align-items-center mb-4">
+                <button id="sidebarToggle" class="sidebar-toggle">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <h4 class="m-0 font-heading">AI Library</h4>
+                <div></div>
+            </div>
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="row">
+                        <div class="col-12">
+                            {% for category, message in messages %}
+                                <div class="alert {% if category == 'error' %}alert-danger bg-danger bg-opacity-25 text-white border-danger{% else %}alert-success bg-success bg-opacity-25 text-white border-success{% endif %} alert-dismissible fade show border" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

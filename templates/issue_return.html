@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Issues & Returns - AI Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Book Issues & Returns</h1>
+        <p class="page-subtitle">Track circulating inventory, renew borrow duration, and check in returned books.</p>
+    </div>
+    <div>
+        <button class="btn btn-glass" data-bs-toggle="modal" data-bs-target="#issueBookModal">
+            <i class="fa-solid fa-plus me-2"></i>Issue a Book
+        </button>
+    </div>
+</div>
+
+<!-- Active Loans List -->
+<div class="glass-panel">
+    <h4 class="mb-4 text-white"><i class="fa-solid fa-right-left me-2 text-indigo"></i>Active Circulating Loans</h4>
+    
+    <div class="table-glass-container">
+        <table class="table table-glass">
+            <thead>
+                <tr>
+                    <th>Loan ID</th>
+                    <th>Book Details</th>
+                    <th>Borrower</th>
+                    <th>Checkout Date</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if active_loans %}
+                    {% for loan in active_loans %}
+                    <tr>
+                        <td>#{{ loan.id }}</td>
+                        <td>
+                            <div><strong>{{ loan.book_title }}</strong></div>
+                            <span class="text-muted small">ISBN: {{ loan.isbn }}</span>
+                        </td>
+                        <td>
+                            <div><strong>{{ loan.member_name }}</strong></div>
+                            <span class="text-muted small">{{ loan.membership_type }}</span>
+                        </td>
+                        <td>{{ loan.issue_date }}</td>
+                        <td>
+                            {% if loan.is_overdue %}
+                                <span class="text-danger font-weight-bold">{{ loan.due_date }} (Overdue)</span>
+                            {% else %}
+                                {{ loan.due_date }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if loan.is_overdue %}
+                                <span class="badge-glass bg-glass-overdue">Overdue</span>
+                            {% elif loan.status == 'Renewed' %}
+                                <span class="badge-glass bg-glass-info">Renewed</span>
+                            {% else %}
+                                <span class="badge-glass bg-glass-warning">Issued</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form action="{{ url_for('renew_loan', loan_id=loan.id) }}" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-glass-secondary me-1" title="Extend 14 Days">
+                                    <i class="fa-solid fa-arrows-spin me-1"></i> Renew
+                                </button>
+                            </form>
+                            <form action="{{ url_for('return_loan', loan_id=loan.id) }}" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-glass" title="Process Return">
+                                    <i class="fa-solid fa-check me-1"></i> Return
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No active book loans at this time.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Issue Book Modal -->
+<div class="modal fade" id="issueBookModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content modal-glass-content">
+            <div class="modal-header modal-header-glass">
+                <h5 class="modal-title font-heading text-white">Issue a Book</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('issue_loan') }}" method="POST">
+                <div class="modal-body p-4">
+                    <!-- Member Select -->
+                    <div class="mb-3">
+                        <label for="member_id" class="form-label-glass">Select Member</label>
+                        <select name="member_id" id="member_id" class="form-select form-control-glass" required>
+                            <option value="">-- Choose Member --</option>
+                            {% for mem in members %}
+                                <option value="{{ mem.id }}" {% if mem.status != 'Active' %}disabled{% endif %}>
+                                    {{ mem.full_name }} ({{ mem.membership_type }}) {% if mem.status != 'Active' %}[{{ mem.status }}]{% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Book Select -->
+                    <div class="mb-3">
+                        <label for="book_id" class="form-label-glass">Select Book</label>
+                        <select name="book_id" id="book_id" class="form-select form-control-glass" required>
+                            <option value="">-- Choose Book --</option>
+                            {% for book in books %}
+                                <option value="{{ book.id }}" {% if book.available_copies <= 0 %}disabled{% endif %}>
+                                    {{ book.title }} by {{ book.author }} (Available: {{ book.available_copies }}/{{ book.total_copies }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Due Date -->
+                    <div class="mb-3">
+                        <label for="due_date" class="form-label-glass">Due Date</label>
+                        <input type="date" name="due_date" id="due_date" class="form-control form-control-glass" value="{{ default_due_date }}" required>
+                        <span class="text-muted small">Recommended checkout period is 14 days.</span>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-glass">
+                    <button type="button" class="btn btn-glass-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-glass">Issue Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

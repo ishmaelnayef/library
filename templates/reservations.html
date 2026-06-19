@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Reservations - AI Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Book Reservations</h1>
+        <p class="page-subtitle">Reserve books currently unavailable and manage member queues.</p>
+    </div>
+    <div>
+        <button class="btn btn-glass" data-bs-toggle="modal" data-bs-target="#addReservationModal">
+            <i class="fa-solid fa-bookmark me-2"></i>New Reservation
+        </button>
+    </div>
+</div>
+
+<!-- Reservations List -->
+<div class="glass-panel">
+    <h4 class="mb-4 text-white"><i class="fa-solid fa-book-bookmark me-2 text-indigo"></i>Reservation Queue</h4>
+    <div class="table-glass-container">
+        <table class="table table-glass">
+            <thead>
+                <tr>
+                    <th>Res ID</th>
+                    <th>Book Details</th>
+                    <th>Member</th>
+                    <th>Reservation Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if reservations %}
+                    {% for res in reservations %}
+                    <tr>
+                        <td>#{{ res.id }}</td>
+                        <td>
+                            <div><strong>{{ res.book_title }}</strong></div>
+                            <span class="text-muted small">Available Copies: {{ res.available_copies }}/{{ res.total_copies }}</span>
+                        </td>
+                        <td>{{ res.member_name }}</td>
+                        <td>{{ res.reservation_date }}</td>
+                        <td>
+                            {% if res.status == 'Pending' %}
+                                <span class="badge-glass bg-glass-warning">Pending</span>
+                            {% elif res.status == 'Fulfilled' %}
+                                <span class="badge-glass bg-glass-active">Fulfilled</span>
+                            {% else %}
+                                <span class="badge-glass bg-glass-expired">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if res.status == 'Pending' %}
+                                <form action="{{ url_for('fulfill_reservation', res_id=res.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-glass me-1" {% if res.available_copies <= 0 %}disabled title="No copies available to issue"{% else %}title="Convert reservation to active issue" {% endif %}>
+                                        <i class="fa-solid fa-check me-1"></i> Fulfill
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('cancel_reservation', res_id=res.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-glass-secondary text-danger" title="Cancel Reservation">
+                                        <i class="fa-solid fa-ban"></i> Cancel
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No active reservations recorded.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Reservation Modal -->
+<div class="modal fade" id="addReservationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content modal-glass-content">
+            <div class="modal-header modal-header-glass">
+                <h5 class="modal-title font-heading text-white">Create Book Reservation</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_reservation') }}" method="POST">
+                <div class="modal-body p-4">
+                    <!-- Member Select -->
+                    <div class="mb-3">
+                        <label for="res_member_id" class="form-label-glass">Select Member</label>
+                        <select name="member_id" id="res_member_id" class="form-select form-control-glass" required>
+                            <option value="">-- Choose Member --</option>
+                            {% for mem in members %}
+                                <option value="{{ mem.id }}" {% if mem.status != 'Active' %}disabled{% endif %}>
+                                    {{ mem.full_name }} ({{ mem.membership_type }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Book Select -->
+                    <div class="mb-3">
+                        <label for="res_book_id" class="form-label-glass">Select Book</label>
+                        <select name="book_id" id="res_book_id" class="form-select form-control-glass" required>
+                            <option value="">-- Choose Book --</option>
+                            {% for book in books %}
+                                <option value="{{ book.id }}">
+                                    {{ book.title }} by {{ book.author }} (Available: {{ book.available_copies }}/{{ book.total_copies }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-glass">
+                    <button type="button" class="btn btn-glass-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-glass">Hold Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AI Library Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Library Overview</h1>
+        <p class="page-subtitle">Real-time statistics, borrowing analytics, and system activities.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('loans') }}" class="btn btn-glass">
+            <i class="fa-solid fa-plus me-2"></i>Issue Book
+        </a>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="row">
+    <div class="col-lg-3 col-sm-6 mb-4">
+        <div class="glass-panel stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-book"></i></div>
+            <div class="stat-label">Total Books</div>
+            <div class="stat-value">{{ stats.total_books }}</div>
+            <span class="badge-glass bg-glass-info small">{{ stats.distinct_titles }} Distinct Titles</span>
+        </div>
+    </div>
+    <div class="col-lg-3 col-sm-6 mb-4">
+        <div class="glass-panel stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-label">Members Registered</div>
+            <div class="stat-value">{{ stats.total_members }}</div>
+            <span class="badge-glass bg-glass-active small">{{ stats.active_members }} Active Profiles</span>
+        </div>
+    </div>
+    <div class="col-lg-3 col-sm-6 mb-4">
+        <div class="glass-panel stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-right-left"></i></div>
+            <div class="stat-label">Active Loans</div>
+            <div class="stat-value">{{ stats.active_loans }}</div>
+            <span class="badge-glass bg-glass-warning small">Issued Current</span>
+        </div>
+    </div>
+    <div class="col-lg-3 col-sm-6 mb-4">
+        <div class="glass-panel stat-card">
+            <div class="stat-icon text-danger"><i class="fa-solid fa-circle-exclamation"></i></div>
+            <div class="stat-label">Overdue Books</div>
+            <div class="stat-value text-danger">{{ stats.overdue_loans }}</div>
+            <span class="badge-glass bg-glass-overdue small">Requires Attention</span>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Charts Section -->
+<div class="row">
+    <!-- Chart 1: Category Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="glass-panel">
+            <h5 class="mb-4"><i class="fa-solid fa-tags me-2 text-indigo"></i>Category-wise Book Distribution</h5>
+            <div class="chart-container">
+                <canvas id="categoryBooksChart" data-chart-value='{{ charts.category_books | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chart 2: Borrowing History -->
+    <div class="col-lg-6 mb-4">
+        <div class="glass-panel">
+            <h5 class="mb-4"><i class="fa-solid fa-chart-bar me-2 text-emerald"></i>Monthly Issues vs Returns</h5>
+            <div class="chart-container">
+                <canvas id="monthlyIssuesChart" data-chart-value='{{ charts.monthly_issues | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Chart 3: Fines Collected -->
+    <div class="col-lg-6 mb-4">
+        <div class="glass-panel">
+            <h5 class="mb-4"><i class="fa-solid fa-coins me-2 text-purple"></i>Fine Collection Trends ($)</h5>
+            <div class="chart-container">
+                <canvas id="fineTrendsChart" data-chart-value='{{ charts.fine_trends | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chart 4: Popular Books -->
+    <div class="col-lg-6 mb-4">
+        <div class="glass-panel">
+            <h5 class="mb-4"><i class="fa-solid fa-fire me-2 text-cyan"></i>Most Borrowed Books</h5>
+            <div class="chart-container">
+                <canvas id="popularBooksChart" data-chart-value='{{ charts.popular_books | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="glass-panel">
+            <h4 class="mb-4"><i class="fa-solid fa-clock-rotate-left me-2"></i>Recent Borrowing Activity</h4>
+            <div class="table-glass-container">
+                <table class="table table-glass">
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Member</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if recent_activities %}
+                            {% for act in recent_activities %}
+                            <tr>
+                                <td><i class="fa-solid fa-book-open me-2 text-muted"></i><strong>{{ act.title }}</strong></td>
+                                <td>{{ act.full_name }}</td>
+                                <td>{{ act.issue_date }}</td>
+                                <td>{{ act.due_date }}</td>
+                                <td>
+                                    {% if act.status == 'Returned' %}
+                                        <span class="badge-glass bg-glass-active">Returned</span>
+                                    {% elif act.is_overdue %}
+                                        <span class="badge-glass bg-glass-overdue">Overdue</span>
+                                    {% else %}
+                                        <span class="badge-glass bg-glass-warning">Issued</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No recent borrow activities.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

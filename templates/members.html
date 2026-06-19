@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+
+{% block title %}Member Profiles - AI Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Member Profiles</h1>
+        <p class="page-subtitle">Manage memberships and view AI-predicted reading recommendations.</p>
+    </div>
+    <div>
+        <button class="btn btn-glass" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+            <i class="fa-solid fa-plus me-2"></i>Add Member
+        </button>
+    </div>
+</div>
+
+<!-- Search Members -->
+<div class="glass-panel py-3 mb-4">
+    <form action="{{ url_for('members') }}" method="GET" class="row g-3">
+        <div class="col-md-9">
+            <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" name="search" class="form-control form-control-glass" placeholder="Search by name, email, or phone number..." value="{{ search_query or '' }}">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-glass w-100">Search</button>
+        </div>
+    </form>
+</div>
+
+<!-- Members Table -->
+<div class="glass-panel">
+    <div class="table-glass-container">
+        <table class="table table-glass">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Contact info</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if members %}
+                    {% for item in members %}
+                    {% set mem = item.member %}
+                    {% set recs = item.recommendations %}
+                    <tr>
+                        <td>#{{ mem.id }}</td>
+                        <td>
+                            <div><strong>{{ mem.full_name }}</strong></div>
+                            <span class="text-muted small">Joined: {{ mem.join_date }}</span>
+                        </td>
+                        <td>
+                            <div>{{ mem.email }}</div>
+                            <div class="text-muted small">{{ mem.phone }}</div>
+                        </td>
+                        <td>
+                            <span class="badge-glass bg-glass-info">{{ mem.membership_type }}</span>
+                        </td>
+                        <td>
+                            {% if mem.status == 'Active' %}
+                                <span class="badge-glass bg-glass-active">Active</span>
+                            {% elif mem.status == 'Expired' %}
+                                <span class="badge-glass bg-glass-expired">Expired</span>
+                            {% else %}
+                                <span class="badge-glass bg-glass-warning">Suspended</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-glass-secondary me-1" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#viewProfileModal{{ mem.id }}"
+                                    title="View AI Recommendations & Profile">
+                                <i class="fa-solid fa-brain me-1"></i> Profile
+                            </button>
+                            <button class="btn btn-sm btn-glass-secondary me-1" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#editMemberModal{{ mem.id }}">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <form action="{{ url_for('delete_member', member_id=mem.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this member profile? This clears all borrowing logs and active loans.');">
+                                <button type="submit" class="btn btn-sm btn-glass-secondary text-danger">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <!-- View Profile & AI Recs Modal -->
+                    <div class="modal fade" id="viewProfileModal{{ mem.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content modal-glass-content">
+                                <div class="modal-header modal-header-glass">
+                                    <h5 class="modal-title font-heading text-white">
+                                        <i class="fa-solid fa-user-tie me-2 text-indigo"></i>Member Profile & AI Insights
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="row">
+                                        <!-- Personal Details Column -->
+                                        <div class="col-md-5 border-end border-secondary border-opacity-25 pr-md-4">
+                                            <div class="text-center mb-4">
+                                                <div class="brand-icon mx-auto mb-3" style="width: 70px; height: 70px; font-size: 2rem;">
+                                                    {{ mem.full_name[0] }}
+                                                </div>
+                                                <h4 class="text-white font-heading m-0">{{ mem.full_name }}</h4>
+                                                <span class="badge-glass bg-glass-info mt-2">{{ mem.membership_type }}</span>
+                                                {% if mem.status == 'Active' %}
+                                                    <span class="badge-glass bg-glass-active mt-2">Active</span>
+                                                {% else %}
+                                                    <span class="badge-glass bg-glass-expired mt-2">{{ mem.status }}</span>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <div class="mb-3 small">
+                                                <div class="text-muted uppercase font-weight-bold mb-1">Email Address</div>
+                                                <div class="text-white">{{ mem.email }}</div>
+                                            </div>
+                                            <div class="mb-3 small">
+                                                <div class="text-muted uppercase font-weight-bold mb-1">Phone Number</div>
+                                                <div class="text-white">{{ mem.phone or 'N/A' }}</div>
+                                            </div>
+                                            <div class="mb-3 small">
+                                                <div class="text-muted uppercase font-weight-bold mb-1">Residential Address</div>
+                                                <div class="text-white">{{ mem.address or 'N/A' }}</div>
+                                            </div>
+                                            <div class="mb-3 small">
+                                                <div class="text-muted uppercase font-weight-bold mb-1">Membership Expiry</div>
+                                                <div class="text-white">{{ mem.expiry_date }}</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- AI Recommendations Column -->
+                                        <div class="col-md-7 ps-md-4 mt-4 mt-md-0">
+                                            <h5 class="font-heading text-white mb-3">
+                                                <i class="fa-solid fa-wand-magic-sparkles me-2 text-indigo"></i>AI Category Interests
+                                            </h5>
+                                            <p class="text-muted small mb-4">
+                                                Based on historical borrow frequency, average borrowing intervals, and active status, the system predicts these book genres as target recommendations:
+                                            </p>
+                                            
+                                            <div class="recommendation-container">
+                                                {% if recs %}
+                                                    {% for rec in recs %}
+                                                    <div class="recommendation-card">
+                                                        <div>
+                                                            <div class="text-white font-weight-bold">{{ rec.category }}</div>
+                                                            <div class="match-bar-container">
+                                                                {% if rec.score >= 75 %}
+                                                                    <div class="match-bar-fill fill-excellent" style="width: {{ rec.score }}%;"></div>
+                                                                {% elif rec.score >= 50 %}
+                                                                    <div class="match-bar-fill fill-good" style="width: {{ rec.score }}%;"></div>
+                                                                {% elif rec.score >= 25 %}
+                                                                    <div class="match-bar-fill fill-average" style="width: {{ rec.score }}%;"></div>
+                                                                {% else %}
+                                                                    <div class="match-bar-fill fill-poor" style="width: {{ rec.score }}%;"></div>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                        <div class="text-end">
+                                                            <div class="text-white small font-weight-bold">{{ rec.score }}% Match</div>
+                                                            {% if rec.score >= 75 %}
+                                                                <span class="badge bg-glass-active py-1 px-2 small" style="font-size: 0.65rem;">Excellent Match</span>
+                                                            {% elif rec.score >= 50 %}
+                                                                <span class="badge bg-glass-info py-1 px-2 small" style="font-size: 0.65rem;">Good Match</span>
+                                                            {% elif rec.score >= 25 %}
+                                                                <span class="badge bg-glass-warning py-1 px-2 small" style="font-size: 0.65rem;">Average Match</span>
+                                                            {% else %}
+                                                                <span class="badge bg-glass-expired py-1 px-2 small" style="font-size: 0.65rem;">Poor Match</span>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <p class="text-muted small">Insufficient data to compile recommendations. Borrow at least one book to train the ML pipeline.</p>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer modal-footer-glass">
+                                    <button type="button" class="btn btn-glass" data-bs-dismiss="modal">Close Profile</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Member Modal -->
+                    <div class="modal fade" id="editMemberModal{{ mem.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content modal-glass-content">
+                                <div class="modal-header modal-header-glass">
+                                    <h5 class="modal-title font-heading text-white">Edit Member Details</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form action="{{ url_for('edit_member', member_id=mem.id) }}" method="POST">
+                                    <div class="modal-body p-4">
+                                        <div class="mb-3">
+                                            <label for="edit_full_name{{ mem.id }}" class="form-label-glass">Full Name</label>
+                                            <input type="text" name="full_name" id="edit_full_name{{ mem.id }}" class="form-control form-control-glass" value="{{ mem.full_name }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="edit_email{{ mem.id }}" class="form-label-glass">Email Address</label>
+                                            <input type="email" name="email" id="edit_email{{ mem.id }}" class="form-control form-control-glass" value="{{ mem.email }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="edit_phone{{ mem.id }}" class="form-label-glass">Phone Number</label>
+                                            <input type="text" name="phone" id="edit_phone{{ mem.id }}" class="form-control form-control-glass" value="{{ mem.phone }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="edit_address{{ mem.id }}" class="form-label-glass">Address</label>
+                                            <textarea name="address" id="edit_address{{ mem.id }}" rows="2" class="form-control form-control-glass">{{ mem.address }}</textarea>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-6 mb-3">
+                                                <label for="edit_membership_type{{ mem.id }}" class="form-label-glass">Type</label>
+                                                <select name="membership_type" id="edit_membership_type{{ mem.id }}" class="form-select form-control-glass" required>
+                                                    <option value="Student" {% if mem.membership_type == 'Student' %}selected{% endif %}>Student</option>
+                                                    <option value="Faculty" {% if mem.membership_type == 'Faculty' %}selected{% endif %}>Faculty</option>
+                                                    <option value="Public" {% if mem.membership_type == 'Public' %}selected{% endif %}>Public</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-6 mb-3">
+                                                <label for="edit_status{{ mem.id }}" class="form-label-glass">Status</label>
+                                                <select name="status" id="edit_status{{ mem.id }}" class="form-select form-control-glass" required>
+                                                    <option value="Active" {% if mem.status == 'Active' %}selected{% endif %}>Active</option>
+                                                    <option value="Expired" {% if mem.status == 'Expired' %}selected{% endif %}>Expired</option>
+                                                    <option value="Suspended" {% if mem.status == 'Suspended' %}selected{% endif %}>Suspended</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer modal-footer-glass">
+                                        <button type="button" class="btn btn-glass-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-glass">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No library members found.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content modal-glass-content">
+            <div class="modal-header modal-header-glass">
+                <h5 class="modal-title font-heading text-white">Register New Member</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_member') }}" method="POST">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label-glass">Full Name</label>
+                        <input type="text" name="full_name" id="full_name" class="form-control form-control-glass" placeholder="e.g. John Doe" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label-glass">Email Address</label>
+                        <input type="email" name="email" id="email" class="form-control form-control-glass" placeholder="e.g. john@example.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="phone" class="form-label-glass">Phone Number</label>
+                        <input type="text" name="phone" id="phone" class="form-control form-control-glass" placeholder="e.g. 555-0199">
+                    </div>
+                    <div class="mb-3">
+                        <label for="address" class="form-label-glass">Address</label>
+                        <textarea name="address" id="address" rows="2" class="form-control form-control-glass" placeholder="e.g. 100 Maple St"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="membership_type" class="form-label-glass">Membership Type</label>
+                            <select name="membership_type" id="membership_type" class="form-select form-control-glass" required>
+                                <option value="Student">Student</option>
+                                <option value="Faculty">Faculty</option>
+                                <option value="Public">Public</option>
+                            </select>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="duration_months" class="form-label-glass">Duration</label>
+                            <select name="duration_months" id="duration_months" class="form-select form-control-glass" required>
+                                <option value="6">6 Months</option>
+                                <option value="12" selected>12 Months</option>
+                                <option value="24">24 Months</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-glass">
+                    <button type="button" class="btn btn-glass-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-glass">Register</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

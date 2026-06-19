@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Fines Manager - AI Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Fines Manager</h1>
+        <p class="page-subtitle">Track and settle overdue book returns fines.</p>
+    </div>
+</div>
+
+<!-- Statistics row for Fines -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="glass-panel stat-card py-3">
+            <div class="stat-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+            <div class="stat-label">Outstanding Unpaid Fines</div>
+            <div class="stat-value text-warning">${{ "%.2f"|format(totals.unpaid or 0.0) }}</div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="glass-panel stat-card py-3">
+            <div class="stat-icon text-success"><i class="fa-solid fa-vault"></i></div>
+            <div class="stat-label">Total Fines Settled</div>
+            <div class="stat-value text-success">${{ "%.2f"|format(totals.paid or 0.0) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Unpaid Fines -->
+    <div class="col-12 mb-4">
+        <div class="glass-panel">
+            <h4 class="mb-4 text-white"><i class="fa-solid fa-circle-dollar-to-slot me-2 text-warning"></i>Outstanding Fines</h4>
+            <div class="table-glass-container">
+                <table class="table table-glass">
+                    <thead>
+                        <tr>
+                            <th>Fine ID</th>
+                            <th>Member Name</th>
+                            <th>Book Borrowed</th>
+                            <th>Due Date</th>
+                            <th>Overdue Days</th>
+                            <th>Fine Amount</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if unpaid_fines %}
+                            {% for fine in unpaid_fines %}
+                            <tr>
+                                <td>#{{ fine.id }}</td>
+                                <td><strong>{{ fine.member_name }}</strong></td>
+                                <td>{{ fine.book_title }}</td>
+                                <td>{{ fine.due_date }}</td>
+                                <td>{{ fine.days_overdue }} Days</td>
+                                <td><span class="text-warning font-weight-bold">${{ "%.2f"|format(fine.amount) }}</span></td>
+                                <td class="text-end">
+                                    <form action="{{ url_for('pay_fine', fine_id=fine.id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-glass" onclick="return confirm('Confirm cash/card payment of ${{ "%.2f"|format(fine.amount) }} for member {{ fine.member_name }}?');">
+                                            <i class="fa-solid fa-money-bill-wave me-1"></i> Collect Payment
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Hooray! No outstanding unpaid fines in the system.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settle Fines History -->
+    <div class="col-12">
+        <div class="glass-panel">
+            <h4 class="mb-4 text-white"><i class="fa-solid fa-clock-rotate-left me-2 text-emerald"></i>Fine Payment Ledger</h4>
+            <div class="table-glass-container">
+                <table class="table table-glass">
+                    <thead>
+                        <tr>
+                            <th>Fine ID</th>
+                            <th>Member Name</th>
+                            <th>Book Title</th>
+                            <th>Fine Settle Date</th>
+                            <th>Amount Settle</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if paid_fines %}
+                            {% for fine in paid_fines %}
+                            <tr>
+                                <td>#{{ fine.id }}</td>
+                                <td>{{ fine.member_name }}</td>
+                                <td>{{ fine.book_title }}</td>
+                                <td>{{ fine.paid_date }}</td>
+                                <td class="text-emerald font-weight-bold">${{ "%.2f"|format(fine.amount) }}</td>
+                                <td><span class="badge-glass bg-glass-active">Paid</span></td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No fine payment history recorded.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
